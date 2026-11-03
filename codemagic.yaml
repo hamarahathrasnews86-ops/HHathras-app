@@ -1,0 +1,31 @@
+workflows:
+  ios-testflight:
+    name: Hamara Hathras iOS TestFlight
+    max_build_duration: 120
+    integrations:
+      app_store_connect: Hamara Hathras App Store Connect
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: hamarahathras.com
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Install iOS CocoaPods
+        script: cd ios && pod install
+      - name: Configure iOS signing
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: flutter build ipa --release --build-name=8.0.1 --build-number=31
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/**/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Upload to TestFlight for testing; do not submit to App Store review automatically.
+        submit_to_app_store: false
