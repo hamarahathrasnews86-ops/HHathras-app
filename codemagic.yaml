@@ -19,7 +19,7 @@ workflows:
       - name: Configure iOS signing
         script: xcode-project use-profiles
       - name: Build signed IPA
-        script: flutter build ipa --release --build-name=8.0.1 --build-number=31
+        script: flutter build ipa --release --build-name=8.0.1 --build-number=31 --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/**/*.log
