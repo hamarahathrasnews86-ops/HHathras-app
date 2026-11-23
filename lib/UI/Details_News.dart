@@ -1,20 +1,24 @@
-import 'package:hathras/Common/wordpress_url.dart';
 import 'dart:convert';
-import 'package:carousel_slider/carousel_slider.dart';
+
+import 'package:hathras/Common/wordpress_url.dart';
+import 'package:hathras/Common/news_format.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hathras/Common/Colors.dart';
 import 'package:hathras/UI/Home.dart';
 import 'package:hathras/UI/Main.dart';
-import 'package:hathras/config/config.dart';
 import 'package:hathras/widgets/admob/banner_ads.dart';
 import 'package:hathras/widgets/admob/native_ads.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+import 'package:hathras/widgets/metaslider_banner.dart';
+import 'package:hathras/widgets/news_speech_button.dart';
 
 import 'TABS/FirstTab.dart';
 import 'TABS/Api.dart' show PaginatedPostsList;
+
 import 'package:carousel_slider/carousel_controller.dart';
 
 class PostService {
@@ -43,11 +47,13 @@ class Details_News extends StatefulWidget {
   final String hleo;
   final String author;
   final String link;
+  final List<String> contentImages;
   Details_News({
     this.hleo = 'https://hamarahathras.com/',
     required this.title,
     this.link = 'https://hamarahathras.com/',
     this.author = 'unknown author',
+    this.contentImages = const [],
     this.time = 'Not Available',
     required this.content,
     required this.imageUrl,
@@ -87,53 +93,35 @@ class _Details_NewsState extends State<Details_News> {
     super.dispose();
   }
 
-  void shareContent() async {
-    final String titleToShare = widget.title; // Title to share
-    final String imageUrl = widget.imageUrl; // Image URL you want to share
-    final String partialLink = widget.hleo; // Partial valid category link
+  String get _shareText => '${widget.title}\n${widget.hleo}';
 
-    // Message to share
-    final String shareMessage = '$titleToShare\n $partialLink';
-
-    // WhatsApp sharing URL scheme
-    final String whatsAppUrl =
-        'https://wa.me/?text=${Uri.encodeComponent(shareMessage)}';
-
-    try {
-      // Launch WhatsApp with the pre-filled message
-      final launched = await launch(whatsAppUrl);
-      if (!launched) {
-        // If WhatsApp fails, share the text link using Share plugin
-        Share.share(shareMessage);
-      }
-    } catch (e) {
-      // On any error, fallback to general sharing
-      Share.share(shareMessage);
-    }
+  Future<void> _shareToWhatsApp() async {
+    await launchUrl(
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_shareText)}'),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
-  void shareAcrossSocialMedia() async {
-    final String titleToShare = widget.title;
-    final String imageUrl = widget.imageUrl;
-    final String partialLink = widget.hleo;
-
-    // Message to share
-    final String shareMessage = '$titleToShare\n$partialLink';
-
-    try {
-      // If none of the above methods work, fallback to the general sharing using Share plugin
-      Share.share(shareMessage);
-    } catch (e) {
-      // If anything fails, fallback to general sharing
-      Share.share(shareMessage);
-    }
+  Future<void> _shareToFacebook() async {
+    await launchUrl(
+      Uri.parse(
+        'https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(widget.hleo)}',
+      ),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
-  void _launchFacebookURL() async {
-    final Uri url = Uri.parse('https://www.facebook.com/hathrashamaranews');
-    if (!await launchUrl(url)) {
-      print('Could not launch $url');
-    }
+  Future<void> _shareToX() async {
+    await launchUrl(
+      Uri.parse(
+        'https://x.com/intent/post?text=${Uri.encodeComponent(widget.title)}&url=${Uri.encodeComponent(widget.hleo)}',
+      ),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  Future<void> _shareNormally() async {
+    await Share.share(_shareText);
   }
 
   Color _getAppBarColor(String? colorName) {
@@ -172,44 +160,45 @@ class _Details_NewsState extends State<Details_News> {
                     ),
                   ),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      Text(
-                        'न्यूज डेस्क, हमारा हाथरस:\nTime: ${widget.time}', // Adding "Time: " before the time
-                        style: const TextStyle(fontSize: 16),
+                      Expanded(
+                        child: Text(
+                          'न्यूज डेस्क, हमारा हाथरस:\nTime: ${widget.time}',
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ),
+                      NewsSpeechButton(
+                          title: widget.title, content: widget.content),
                     ],
                   ),
                 ],
               ),
             ),
-            CarouselSlider(
-              items: [
-                ...banners3List.map((value) {
-                  return _buildImageSliderNetwork(h, value);
-                }),
-              ],
-              options: CarouselOptions(
-                // height: h * 0.1x/8,
-                autoPlay: true,
-                enlargeCenterPage: true,
-                viewportFraction: 1.0,
-              ),
-            ),
+            MetaSliderBanner(height: h * 0.18),
             if (widget.imageUrl.isNotEmpty)
-              Stack(
-                children: [
-                  Image.network(
-                    secureWordPressImageUrl(widget.imageUrl),
-                    errorBuilder: (context, error, stackTrace) {
-                      return Image.asset(
-                        'Assets/Images/logo.jpg',
-                        fit: BoxFit.fill,
-                      );
-                    },
-                    fit: BoxFit.fill,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: h * 0.42),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ColoredBox(
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      child: Image.network(
+                        secureWordPressImageUrl(widget.imageUrl),
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => Center(
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ],
+                ),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -223,7 +212,8 @@ class _Details_NewsState extends State<Details_News> {
                           .end, // Align the buttons to the right
                       children: [
                         IconButton(
-                          onPressed: shareContent, // Share on WhatsApp
+                          tooltip: 'Share on WhatsApp',
+                          onPressed: _shareToWhatsApp,
                           icon: Image.asset(
                             'Assets/Images/mywhats.png',
                             width: 32,
@@ -231,7 +221,8 @@ class _Details_NewsState extends State<Details_News> {
                           ),
                         ),
                         IconButton(
-                          onPressed: _launchFacebookURL,
+                          tooltip: 'Share on Facebook',
+                          onPressed: _shareToFacebook,
                           icon: Image.asset(
                             'Assets/Images/myface.png',
                             width: 32,
@@ -239,21 +230,40 @@ class _Details_NewsState extends State<Details_News> {
                           ),
                         ),
                         IconButton(
-                          onPressed: shareAcrossSocialMedia,
+                          tooltip: 'Share on X',
+                          onPressed: _shareToX,
                           icon: Image.asset(
-                            'Assets/Images/mylg.png',
-                            width: 32,
-                            height: 32,
+                            'Assets/Images/x-logo.png',
+                            width: 28,
+                            height: 28,
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'More sharing options',
+                          onPressed: _shareNormally,
+                          icon: const Icon(Icons.share),
                         ),
                       ],
                     ),
                   ),
                   const Divider(),
-                  Text(
-                    widget.content,
-                    style: const TextStyle(fontSize: 16),
-                  ),
+                  Text(widget.content, style: const TextStyle(fontSize: 16)),
+                  for (final image in widget.contentImages)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: h * 0.55),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Image.network(
+                            secureWordPressImageUrl(image),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
                   const Align(
                     alignment: Alignment.topLeft,
                     child: Text(
@@ -266,36 +276,22 @@ class _Details_NewsState extends State<Details_News> {
                   ),
                   PaginatedPostsList(
                     scrollController: _relatedNewsController,
-                    bannerBuilder: (context) => Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: CarouselSlider(
-                        items: [
-                          _buildImageSlider(h, "Assets/Images/car1.jpg"),
-                          _buildImageSlider(h, "Assets/Images/car2.jpg"),
-                          _buildImageSlider(h, "Assets/Images/car3.jpg"),
-                          _buildImageSlider(h, "Assets/Images/car4.jpg"),
-                          _buildImageSlider(h, "Assets/Images/car5.jpg"),
-                        ],
-                        options: CarouselOptions(
-                          height: h * 0.18,
-                          autoPlay: true,
-                          enlargeCenterPage: true,
-                          viewportFraction: 1.0,
-                        ),
-                      ),
-                    ),
                     itemBuilder: (context, post, index) {
-                      final title = post['title']['rendered'];
-                      final content = post['content']['rendered'].replaceAll(
-                          RegExp(r'<[^>]*>'), ''); // Remove HTML tags
+                      final title = stripWordPressHtml(
+                        post['title']?['rendered'],
+                      );
+                      final renderedContent =
+                          post['content']?['rendered']?.toString() ?? '';
+                      final content = stripWordPressHtml(renderedContent);
+                      final contentImages =
+                          extractWordPressImageUrls(renderedContent);
                       final imageUrl = post['_embedded']?['wp:featuredmedia']
                               ?[0]?['source_url'] ??
                           '';
-                      final date = post['date']; // Get the post date
-                      final formattedDate = DateTime.tryParse(date ?? '') ??
-                          DateTime.now(); // Handle malformed dates safely
-                      final formattedTime =
-                          "${formattedDate.day}-${formattedDate.month}-${formattedDate.year} ${formattedDate.hour}:${formattedDate.minute}"; // Format date and time
+                      final formattedTime = formatWordPressDate(
+                        post['date'],
+                        dateGmt: post['date_gmt'],
+                      );
 
                       // Assuming categories are embedded under 'wp:term'
                       final category = post['_embedded']?['wp:term']?[0]?[0]
@@ -310,17 +306,21 @@ class _Details_NewsState extends State<Details_News> {
                                 title: title,
                                 content: content,
                                 imageUrl: imageUrl,
+                                contentImages: contentImages,
                               ),
                             ),
                           );
                         },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 8),
+                            horizontal: 4,
+                            vertical: 8,
+                          ),
                           child: Card(
                             child: Padding(
                               padding: const EdgeInsets.all(
-                                  8.0), // Add padding inside the card
+                                8.0,
+                              ), // Add padding inside the card
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -349,11 +349,13 @@ class _Details_NewsState extends State<Details_News> {
                                               overflow: TextOverflow
                                                   .ellipsis, // Add ellipsis if the text overflows
                                               style: const TextStyle(
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.bold),
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                             ),
                                             const SizedBox(
-                                                height: 5), // Add spacing
+                                              height: 5,
+                                            ), // Add spacing
                                             Text(
                                               formattedTime, // Display the formatted date and time
                                               style: const TextStyle(
@@ -367,13 +369,16 @@ class _Details_NewsState extends State<Details_News> {
                                       ),
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(
-                                            8.0), // Rounded corners for the image
+                                          8.0,
+                                        ), // Rounded corners for the image
                                         child: Image.network(
                                           secureWordPressImageUrl(imageUrl),
                                           errorBuilder:
                                               (context, error, stackTrace) {
-                                            return const Icon(Icons.error,
-                                                size: 50);
+                                            return const Icon(
+                                              Icons.error,
+                                              size: 50,
+                                            );
                                           },
                                           width:
                                               125, // Set the width of the image
@@ -386,8 +391,8 @@ class _Details_NewsState extends State<Details_News> {
                                     ],
                                   ),
                                   const SizedBox(
-                                      height:
-                                          10), // Add space between the image and content
+                                    height: 10,
+                                  ), // Add space between the image and content
                                 ],
                               ),
                             ),
@@ -398,63 +403,11 @@ class _Details_NewsState extends State<Details_News> {
                   ),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),
       bottomNavigationBar: const BannerAdWidget(),
-    );
-  }
-
-  Widget _buildImageSlider(double height, String imagePath) {
-    return Padding(
-      padding: const EdgeInsets.all(2.0),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Container(
-          height: 30,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.5),
-                spreadRadius: 5,
-                blurRadius: 7,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-                10), // Ensure the image respects the rounded corners
-            child: Image.asset(
-              imagePath,
-              fit: BoxFit.fill,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Method to build the image slider
-  Widget _buildImageSliderNetwork(double height, String imagePath) {
-    return Image.asset(
-      imagePath.isNotEmpty
-          ? imagePath
-          : 'Assets/Images/default_image.png', // Use a default asset image
-      fit: BoxFit.fill,
-      errorBuilder:
-          (BuildContext context, Object error, StackTrace? stackTrace) {
-        return const Center(
-          child: Text(
-            'No Image',
-            style: TextStyle(color: Colors.grey),
-          ),
-        );
-      },
     );
   }
 }

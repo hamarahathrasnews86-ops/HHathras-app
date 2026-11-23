@@ -1,4 +1,5 @@
 import 'package:hathras/Common/wordpress_url.dart';
+import 'package:hathras/Common/news_format.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -6,7 +7,8 @@ import 'package:http/http.dart' as http;
 import '../Details_News.dart';
 
 class NBps {
-  final String baseUrl = "https://hamarahathras.com/category/desh-videsh/wp-json/wp/v2/posts?_embed";
+  final String baseUrl =
+      "https://hamarahathras.com/category/desh-videsh/wp-json/wp/v2/posts?_embed";
 
   Future<List> fetchPosts() async {
     try {
@@ -47,9 +49,15 @@ class _NBPSState extends State<NBPS> {
               itemCount: snapshot.data!.length,
               itemBuilder: (context, index) {
                 final post = snapshot.data![index];
-                final title = post['title']['rendered'];
-                final content = post['content']['rendered'].replaceAll(RegExp(r'<[^>]*>'), ''); // Remove HTML tags
-                final imageUrl = post['_embedded']?['wp:featuredmedia']?[0]?['source_url'] ?? '';
+                final title = stripWordPressHtml(post['title']?['rendered']);
+                final renderedContent =
+                    post['content']?['rendered']?.toString() ?? '';
+                final content = stripWordPressHtml(renderedContent);
+                final contentImages =
+                    extractWordPressImageUrls(renderedContent);
+                final imageUrl = post['_embedded']?['wp:featuredmedia']?[0]
+                        ?['source_url'] ??
+                    '';
 
                 return InkWell(
                   onTap: () {
@@ -57,6 +65,7 @@ class _NBPSState extends State<NBPS> {
                     Get.to(Details_News(
                       title: title,
                       content: content,
+                      contentImages: contentImages,
                       imageUrl: imageUrl,
                     ));
                   },
@@ -74,7 +83,9 @@ class _NBPSState extends State<NBPS> {
                                   child: Center(
                                     child: Text(
                                       title,
-                                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                 ),

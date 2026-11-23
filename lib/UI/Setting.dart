@@ -10,6 +10,7 @@ import '../Common/Bold_Text.dart';
 import '../Common/Provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
+import '../Common/notification_service.dart';
 
 import 'TABS/AProvider.dart';
 
@@ -34,6 +35,16 @@ class _SettingState extends State<Setting> {
   // Variable to hold the currently selected language
   String selectedLanguage = 'English';
   bool isOn = false;
+  bool _notificationBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.instance.initialize().then((_) {
+      if (mounted)
+        setState(() => isOn = NotificationService.instance.isEnabled);
+    });
+  }
 
   void toggleButton() {
     setState(() {
@@ -41,14 +52,37 @@ class _SettingState extends State<Setting> {
     });
   }
 
+  Future<void> _setNewsNotifications(bool enabled) async {
+    if (_notificationBusy) return;
+    setState(() => _notificationBusy = true);
+    final updated = await NotificationService.instance.setEnabled(enabled);
+    if (!mounted) return;
+    setState(() {
+      _notificationBusy = false;
+      isOn = updated && NotificationService.instance.isEnabled;
+    });
+    if (!updated) {
+      final message = NotificationService.instance.isAvailable
+          ? 'Please allow notifications in your device settings.'
+          : 'Push notifications are not configured for this app yet.';
+      Get.snackbar('Notifications', message);
+    }
+  }
+
   ShareText() {
     Share.share('https://hamarahathras.com');
+  }
+
+  Future<void> _launchFameweb() async {
+    await launchUrl(
+      Uri.parse('https://fameweb.in'),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final fontSizeNotifier = Provider.of<FontSizeNotifier>(context);
-    final h = MediaQuery.of(context).size.height;
     return Scaffold(
         appBar: const CustomAppBar(),
         // appBar: AppBar(
@@ -169,7 +203,9 @@ class _SettingState extends State<Setting> {
                         ),
                         trailing: IconButton(
                           icon: Icon(
-                            notifier.isDark ? Icons.toggle_on_outlined : Icons.toggle_off,
+                            notifier.isDark
+                                ? Icons.toggle_on_outlined
+                                : Icons.toggle_off,
                             color: notifier.isDark ? Colors.white : Colors.grey,
                             size: 60.0, // Adjust size as needed
                           ),
@@ -181,31 +217,31 @@ class _SettingState extends State<Setting> {
                 ),
                 const SizedBox(height: 12),
                 ListTile(
+                  onTap: _notificationBusy
+                      ? null
+                      : () => _setNewsNotifications(!isOn),
                   leading: const Icon(Icons.notifications),
                   title: Text(
                     "notification".tr, // Replace with translation if needed
-                    style: TextStyle(fontSize: fontSizeNotifier.fontSize), // Adjust fontSize as needed
+                    style: TextStyle(
+                        fontSize: fontSizeNotifier
+                            .fontSize), // Adjust fontSize as needed
                   ),
                   subtitle: Text(
                     "Noti".tr, // Replace with translation if needed
-                    style: TextStyle(fontSize: fontSizeNotifier.fontSize), // Adjust fontSize as needed
+                    style: TextStyle(
+                        fontSize: fontSizeNotifier
+                            .fontSize), // Adjust fontSize as needed
                   ),
-                  trailing: IconButton(
-                    icon: Icon(
-                      isOn ? Icons.toggle_on_outlined : Icons.toggle_off,
-                      color: Colors.grey,
-                      size: 60.0, // Adjust size as needed
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        isOn = !isOn; // Toggle state
-                      });
-                    },
-                    color: Colors.transparent, // Ensures that the background color remains unchanged
+                  trailing: Switch(
+                    value: isOn,
+                    onChanged: _notificationBusy ? null : _setNewsNotifications,
+                    activeThumbColor: Colors.red,
                   ),
                 ),
                 ListTile(
-                  leading: BoldText(name: "A", fontsize: fontSizeNotifier.fontSize),
+                  leading:
+                      BoldText(name: "A", fontsize: fontSizeNotifier.fontSize),
                   title: Text(
                     "Arti".tr,
                   ),
@@ -223,20 +259,6 @@ class _SettingState extends State<Setting> {
                   onChanged: (value) {
                     fontSizeNotifier.setFontSize(value);
                   },
-                ),
-                ListTile(
-                  leading: Image.asset(
-                    'Assets/Images/img_5.png',
-                    height: h * 0.04,
-                  ),
-                  title: Text(
-                    "tts".tr,
-                    style: TextStyle(fontSize: fontSizeNotifier.fontSize),
-                  ),
-                  subtitle: Text(
-                    "tt".tr,
-                    style: TextStyle(fontSize: fontSizeNotifier.fontSize),
-                  ),
                 ),
                 PlainText(
                   name: "Others",
@@ -293,6 +315,32 @@ class _SettingState extends State<Setting> {
                     Get.to(() => const PrivacyPolicy());
                   },
                 ),
+                const SizedBox(height: 20),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        const Text(
+                          'App designed and developed by ',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                        InkWell(
+                          onTap: _launchFameweb,
+                          child: Text(
+                            'fameweb.in',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -300,7 +348,8 @@ class _SettingState extends State<Setting> {
   }
 
   void _launchURL() async {
-    final Uri url = Uri.parse('https://play.google.com/store/apps/details?id=hamarahathras.com');
+    final Uri url = Uri.parse(
+        'https://play.google.com/store/apps/details?id=hamarahathras.com');
     if (!await launchUrl(url)) {
       print('Could not launch $url');
     }

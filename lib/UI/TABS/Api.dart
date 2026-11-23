@@ -13,10 +13,10 @@ class Post {
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
-        return Future.error("Server Error");
+        throw Exception('Server returned ${response.statusCode}');
       }
-    } catch (SocketException) {
-      return Future.error("Error Fetching Data");
+    } catch (error) {
+      throw Exception('Error fetching posts: $error');
     }
   }
 }
@@ -24,18 +24,45 @@ class Post {
 class PostService {
   final String baseUrl = "https://hamarahathras.com/wp-json/wp/v2/posts?_embed";
 
-  Future<List> fetchPosts(
-      {int page = 1, int perPage = 10, String? search}) async {
+  Uri buildPostsUri({
+    int page = 1,
+    int perPage = 10,
+    String? search,
+    int? categoryId,
+    int? tagId,
+  }) {
+    final queryParameters = <String, String>{
+      ...Uri.parse(baseUrl).queryParameters,
+      'page': page.toString(),
+      'per_page': perPage.toString(),
+    };
+    if (search != null && search.trim().isNotEmpty) {
+      queryParameters['search'] = search.trim();
+    }
+    if (categoryId != null) {
+      queryParameters['categories'] = categoryId.toString();
+    }
+    if (tagId != null) {
+      queryParameters['tags'] = tagId.toString();
+    }
+    return Uri.parse(baseUrl).replace(queryParameters: queryParameters);
+  }
+
+  Future<List> fetchPosts({
+    int page = 1,
+    int perPage = 10,
+    String? search,
+    int? categoryId,
+    int? tagId,
+  }) async {
     try {
-      final queryParameters = <String, String>{
-        ...Uri.parse(baseUrl).queryParameters,
-        'page': page.toString(),
-        'per_page': perPage.toString(),
-      };
-      if (search != null && search.trim().isNotEmpty) {
-        queryParameters['search'] = search.trim();
-      }
-      final uri = Uri.parse(baseUrl).replace(queryParameters: queryParameters);
+      final uri = buildPostsUri(
+        page: page,
+        perPage: perPage,
+        search: search,
+        categoryId: categoryId,
+        tagId: tagId,
+      );
       final response = await http.get(uri);
       if (response.statusCode == 200) {
         var res = jsonDecode(response.body);
@@ -70,19 +97,27 @@ class PostService {
 class PaginatedPostsList extends StatefulWidget {
   const PaginatedPostsList({
     super.key,
-    required this.scrollController,
+    this.scrollController,
     required this.itemBuilder,
     this.search,
+    this.categoryId,
+    this.tagId,
     this.bannerBuilder,
-    this.maxPosts = 40,
+    this.adBuilder,
+    this.scrollable = false,
+    this.maxPosts,
     this.pageSize = 10,
   });
 
-  final ScrollController scrollController;
+  final ScrollController? scrollController;
   final Widget Function(BuildContext context, dynamic post, int index)
       itemBuilder;
   final Widget Function(BuildContext context)? bannerBuilder;
+  final Widget Function(BuildContext context, int index)? adBuilder;
   final String? search;
+  final int? categoryId;
+  final int? tagId;
+  final bool scrollable;
   final int? maxPosts;
   final int pageSize;
 
@@ -92,6 +127,7 @@ class PaginatedPostsList extends StatefulWidget {
 
 class _PaginatedPostsListState extends State<PaginatedPostsList> {
   final PostService _postService = PostService();
+  final ScrollController _internalScrollController = ScrollController();
   final List<dynamic> _posts = [];
   int _page = 1;
   bool _loading = false;
@@ -99,21 +135,29 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
   Object? _error;
   int _requestToken = 0;
 
+  ScrollController? get _observedController =>
+      widget.scrollController ??
+      (widget.scrollable ? _internalScrollController : null);
+
   @override
   void initState() {
     super.initState();
-    widget.scrollController.addListener(_checkScrollPosition);
+    _observedController?.addListener(_checkScrollPosition);
     _loadNextPage();
   }
 
   @override
   void didUpdateWidget(covariant PaginatedPostsList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.scrollController != widget.scrollController) {
-      oldWidget.scrollController.removeListener(_checkScrollPosition);
-      widget.scrollController.addListener(_checkScrollPosition);
+    if (oldWidget.scrollController != widget.scrollController ||
+        oldWidget.scrollable != widget.scrollable) {
+      oldWidget.scrollController?.removeListener(_checkScrollPosition);
+      _internalScrollController.removeListener(_checkScrollPosition);
+      _observedController?.addListener(_checkScrollPosition);
     }
-    if (oldWidget.search != widget.search) {
+    if (oldWidget.search != widget.search ||
+        oldWidget.categoryId != widget.categoryId ||
+        oldWidget.tagId != widget.tagId) {
       _requestToken++;
       _posts.clear();
       _page = 1;
@@ -126,13 +170,17 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
 
   @override
   void dispose() {
-    widget.scrollController.removeListener(_checkScrollPosition);
+    widget.scrollController?.removeListener(_checkScrollPosition);
+    _internalScrollController.removeListener(_checkScrollPosition);
+    _internalScrollController.dispose();
     super.dispose();
   }
 
   void _checkScrollPosition() {
-    if (!widget.scrollController.hasClients || _loading || !_hasMore) return;
-    final position = widget.scrollController.position;
+    final controller = _observedController;
+    if (controller == null || !controller.hasClients || _loading || !_hasMore)
+      return;
+    final position = controller.position;
     if (position.extentAfter < 500) _loadNextPage();
   }
 
@@ -156,6 +204,8 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
         page: _page,
         perPage: requested,
         search: widget.search,
+        categoryId: widget.categoryId,
+        tagId: widget.tagId,
       );
       if (!mounted || requestToken != _requestToken) return;
       setState(() {
@@ -165,8 +215,9 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
             (widget.maxPosts == null || _posts.length < widget.maxPosts!);
         _loading = false;
       });
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _checkScrollPosition());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _checkScrollPosition(),
+      );
     } catch (error) {
       if (!mounted || requestToken != _requestToken) return;
       setState(() {
@@ -196,20 +247,30 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
     if (_posts.isEmpty) return const Center(child: Text('No posts found'));
 
     final showBanner = widget.bannerBuilder != null && _posts.length > 3;
+    // Keep in-feed ads occasional: one ad after each 9 news items.
+    final adFrequency = widget.adBuilder == null ? 0 : 9;
+    final adCount = adFrequency == 0 ? 0 : (_posts.length - 1) ~/ adFrequency;
     final showFooter = _loading || _error != null;
-    final footerIndex = _posts.length + (showBanner ? 1 : 0);
+    final footerIndex = _posts.length + (showBanner ? 1 : 0) + adCount;
     return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _posts.length + (showBanner ? 1 : 0) + (showFooter ? 1 : 0),
+      controller: widget.scrollable
+          ? (widget.scrollController ?? _internalScrollController)
+          : null,
+      shrinkWrap: !widget.scrollable,
+      physics: widget.scrollable
+          ? const AlwaysScrollableScrollPhysics()
+          : const NeverScrollableScrollPhysics(),
+      itemCount:
+          _posts.length + (showBanner ? 1 : 0) + adCount + (showFooter ? 1 : 0),
       itemBuilder: (context, index) {
         if (showBanner && index == 3) return widget.bannerBuilder!(context);
         if (showFooter && index == footerIndex) {
           if (_loading) {
             return const Padding(
               padding: EdgeInsets.all(20),
-              child:
-                  Center(child: CircularProgressIndicator(color: Colors.red)),
+              child: Center(
+                child: CircularProgressIndicator(color: Colors.red),
+              ),
             );
           }
           return Center(
@@ -220,7 +281,18 @@ class _PaginatedPostsListState extends State<PaginatedPostsList> {
             ),
           );
         }
-        final postIndex = showBanner && index > 3 ? index - 1 : index;
+        var postIndex = index;
+        if (showBanner && index > 3) postIndex--;
+        if (adFrequency > 0) {
+          final relativeIndex = postIndex + 1;
+          if (relativeIndex % (adFrequency + 1) == 0) {
+            return widget.adBuilder!(
+              context,
+              relativeIndex ~/ (adFrequency + 1),
+            );
+          }
+          postIndex -= relativeIndex ~/ (adFrequency + 1);
+        }
         return widget.itemBuilder(context, _posts[postIndex], postIndex);
       },
     );
@@ -236,10 +308,7 @@ class PostServices {
       final response = await http.get(Uri.parse(basetUrl));
       if (response.statusCode == 200) {
         print("Response Body: ${response.body}");
-        final decodedResponse = jsonDecode(response.body);
-
-// Debugging the raw response
-        return jsonDecode(response.body); // Decode the JSON data
+        return jsonDecode(response.body);
       } else {
         throw Exception('Failed to load posts');
       }

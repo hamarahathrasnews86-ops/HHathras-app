@@ -1,8 +1,10 @@
 // ignore_for_file: library_private_types_in_public_api
 import 'package:hathras/Common/wordpress_url.dart';
+import 'package:hathras/Common/news_format.dart';
 
 import 'dart:convert';
 import 'dart:developer';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -11,16 +13,18 @@ import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hathras/Common/Bold_Text2.dart';
 import 'package:hathras/UI/Home.dart';
-import 'package:hathras/config/config.dart';
 import 'package:hathras/models/banner_model.dart';
-import 'package:hathras/widgets/admob/banner_ads.dart';
+import 'package:hathras/widgets/metaslider_banner.dart';
+import 'package:hathras/widgets/news_speech_button.dart';
 import 'package:marquee/marquee.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'package:shimmer/shimmer.dart';
+
 import '../../widgets/admob/native_ads.dart';
 import 'AProvider.dart';
 import 'Api.dart';
+
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,8 +32,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'Breaking_News.dart';
 
 Future<List<Post>> fetchPosts() async {
-  final response = await http
-      .get(Uri.parse('https://hamarahathras.com/wp-json/wp/v2/posts?tags=79'));
+  final response = await http.get(
+    Uri.parse('https://hamarahathras.com/wp-json/wp/v2/posts?tags=79'),
+  );
 
   if (response.statusCode == 200) {
     List<dynamic> data = json.decode(response.body);
@@ -47,7 +52,7 @@ class Post {
 
   factory Post.fromJson(Map<String, dynamic> json) {
     return Post(
-      title: json['title']['rendered'] ?? '', // Title
+      title: stripWordPressHtml(json['title']?['rendered']), // Title
       imageUrl: json['featured_media'] != null
           ? 'https://hamarahathras.com/wp-json/wp/v2/media/${json['featured_media']}'
           : '', // Image URL (assuming 'featured_media' is the media ID)
@@ -71,8 +76,11 @@ class _MyHomeState extends State<MyHome> {
   final List<String> slider = [];
 
   Future<void> _fetchBanner() async {
-    final response = await http.get(Uri.parse(
-        'https://hamarahathras.com/wp-content/uploads/custom-api/fetch_header_slider1.php'));
+    final response = await http.get(
+      Uri.parse(
+        'https://hamarahathras.com/wp-content/uploads/custom-api/fetch_header_slider1.php',
+      ),
+    );
 
     if (response.statusCode == 200) {
       final dynamic data = json.decode(response.body);
@@ -114,8 +122,11 @@ class _MyHomeState extends State<MyHome> {
   }
 
   Future<void> _fetchSliderBanner() async {
-    final response = await http.get(Uri.parse(
-        'https://hamarahathras.com/wp-content/uploads/custom-api/fetch_slider2.php'));
+    final response = await http.get(
+      Uri.parse(
+        'https://hamarahathras.com/wp-content/uploads/custom-api/fetch_slider2.php',
+      ),
+    );
 
     if (response.statusCode == 200) {
       final dynamic data = json.decode(response.body);
@@ -182,14 +193,16 @@ class _MyHomeState extends State<MyHome> {
   Future<void> fetchScrollingText() async {
     try {
       final response = await http.get(
-          Uri.parse("https://hamarahathras.com/wp-json/wp/v2/posts?_embed"));
+        Uri.parse("https://hamarahathras.com/wp-json/wp/v2/posts?_embed"),
+      );
       if (response.statusCode == 200) {
         var res = jsonDecode(response.body);
         List list = (res as List);
         log("scrollingText=====>$res");
 
-        List<String> postTitleArry =
-            list.map((e) => (e['title']['rendered'] as String)).toList();
+        List<String> postTitleArry = list
+            .map((e) => stripWordPressHtml(e['title']?['rendered']))
+            .toList();
         log("scrollingText=====>$scrollingText");
         setState(() {
           scrollingText = postTitleArry.join(' | ');
@@ -203,7 +216,7 @@ class _MyHomeState extends State<MyHome> {
     }
   }
 
-// Function to fetch banners from the API and stream the result
+  // Function to fetch banners from the API and stream the result
   Stream<List<Map<String, dynamic>>> bannerStream({int? bannerType}) async* {
     const String apiUrl = 'https://hamarahathras.com/wp-json/custom/v1/slides';
 
@@ -226,15 +239,20 @@ class _MyHomeState extends State<MyHome> {
         final List<Map<String, dynamic>> bannerUrls = rawBanners
             .whereType<Map>()
             .map((banner) => Map<String, dynamic>.from(banner))
-            .where((banner) =>
-                banner['image'] is String &&
-                (banner['image'] as String).trim().isNotEmpty)
+            .where(
+              (banner) =>
+                  banner['image'] is String &&
+                  (banner['image'] as String).trim().isNotEmpty,
+            )
             .toList();
         final List<Map<String, dynamic>> filteredBanners = bannerType == null
             ? bannerUrls
             : bannerUrls
-                .where((banner) =>
-                    banner['banner_type']?.toString() == bannerType.toString())
+                .where(
+                  (banner) =>
+                      banner['banner_type']?.toString() ==
+                      bannerType.toString(),
+                )
                 .toList();
         yield filteredBanners;
       } else {
@@ -264,12 +282,10 @@ class _MyHomeState extends State<MyHome> {
     super.dispose();
   }
 
-// Function to build the image slider widget
+  // Function to build the image slider widget
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
-    final w = MediaQuery.of(context).size.width;
-    final fontSize = Provider.of<FontSizeNotifier>(context).fontSize;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
@@ -287,17 +303,18 @@ class _MyHomeState extends State<MyHome> {
                     return const AspectRatio(
                       aspectRatio: 2.4,
                       child: Center(
-                          child: CircularProgressIndicator(
-                        color: Colors.red,
-                      )),
+                        child: CircularProgressIndicator(color: Colors.red),
+                      ),
                     );
                   } else if (snapshot.hasError) {
                     return Center(child: Text('Error: ${snapshot.error}'));
                   } else if (snapshot.hasData) {
                     return CarouselSlider(
                       items: (snapshot.data ?? [])
-                          .map((value) =>
-                              _buildImageSliderNetwork(h, value['image']))
+                          .map(
+                            (value) =>
+                                _buildImageSliderNetwork(h, value['image']),
+                          )
                           .toList(),
                       options: CarouselOptions(
                         autoPlay: true,
@@ -327,8 +344,9 @@ class _MyHomeState extends State<MyHome> {
                           children: [
                             Container(
                               height: double.infinity,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               color: Colors.red,
                               child: const Center(
                                 child: Text(
@@ -353,11 +371,13 @@ class _MyHomeState extends State<MyHome> {
                                   blankSpace: 20.0,
                                   velocity: 50.0,
                                   startPadding: 10.0,
-                                  accelerationDuration:
-                                      const Duration(seconds: 1),
+                                  accelerationDuration: const Duration(
+                                    seconds: 1,
+                                  ),
                                   accelerationCurve: Curves.linear,
-                                  decelerationDuration:
-                                      const Duration(seconds: 1),
+                                  decelerationDuration: const Duration(
+                                    seconds: 1,
+                                  ),
                                   decelerationCurve: Curves.easeOut,
                                 ),
                               ),
@@ -370,20 +390,6 @@ class _MyHomeState extends State<MyHome> {
                 ),
               ),
 
-              // CarouselSlider(
-              //   items: [
-              //     ...banners2List.map((value) {
-              //       return _buildImageSliderNetwork(h, value);
-              //     }),
-              //   ],
-              //   options: CarouselOptions(
-              //     // height: h * 0.12,
-              //     autoPlay: true,
-              //     aspectRatio: 2.4,
-              //     enlargeCenterPage: true,
-              //     viewportFraction: 1.0,
-              //   ),
-              // ),
               StreamBuilder<List<Map<String, dynamic>>>(
                 stream: bannerStream(bannerType: 1),
                 builder: (context, snapshot) {
@@ -391,15 +397,18 @@ class _MyHomeState extends State<MyHome> {
                     return const AspectRatio(
                       aspectRatio: 2.4,
                       child: Center(
-                          child: CircularProgressIndicator(color: Colors.red)),
+                        child: CircularProgressIndicator(color: Colors.red),
+                      ),
                     );
                   } else if (snapshot.hasError) {
                     return Center(child: Text('Error: ${snapshot.error}'));
                   } else if (snapshot.hasData) {
                     return CarouselSlider(
                       items: (snapshot.data ?? [])
-                          .map((value) =>
-                              _buildImageSliderNetwork(h, value['image']))
+                          .map(
+                            (value) =>
+                                _buildImageSliderNetwork(h, value['image']),
+                          )
                           .toList(),
                       options: CarouselOptions(
                         autoPlay: true,
@@ -419,8 +428,8 @@ class _MyHomeState extends State<MyHome> {
                   alignment: Alignment.topLeft,
                   child: Text(
                     'bnews'.tr,
-                    style: TextStyle(
-                      fontSize: fontSize,
+                    style: const TextStyle(
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -440,7 +449,7 @@ class _MyHomeState extends State<MyHome> {
                   ),
                 ),
               ),
-// Text(scrollingText),/
+              // Text(scrollingText),/
               PaginatedPostsList(
                 key: ValueKey(_feedReloadKey),
                 scrollController: _feedScrollController,
@@ -454,8 +463,8 @@ class _MyHomeState extends State<MyHome> {
                         return const AspectRatio(
                           aspectRatio: 2.4,
                           child: Center(
-                              child:
-                                  CircularProgressIndicator(color: Colors.red)),
+                            child: CircularProgressIndicator(color: Colors.red),
+                          ),
                         );
                       }
                       if (snapshot.hasError) {
@@ -463,8 +472,10 @@ class _MyHomeState extends State<MyHome> {
                       }
                       return CarouselSlider(
                         items: (snapshot.data ?? [])
-                            .map((value) =>
-                                _buildImageSliderNetwork(h, value['image']))
+                            .map(
+                              (value) =>
+                                  _buildImageSliderNetwork(h, value['image']),
+                            )
                             .toList(),
                         options: CarouselOptions(
                           autoPlay: true,
@@ -477,17 +488,19 @@ class _MyHomeState extends State<MyHome> {
                   ),
                 ),
                 itemBuilder: (context, post, index) {
-                  final title = post['title']['rendered'];
-                  final content = post['content']['rendered']
-                      .replaceAll(RegExp(r'<[^>]*>'), ''); // Remove HTML tags
+                  final title = stripWordPressHtml(post['title']?['rendered']);
+                  final renderedContent =
+                      post['content']?['rendered']?.toString() ?? '';
+                  final content = stripWordPressHtml(renderedContent);
+                  final contentImages =
+                      extractWordPressImageUrls(renderedContent);
                   final imageUrl = post['_embedded']?['wp:featuredmedia']?[0]
                           ?['source_url'] ??
                       '';
-                  final date = post['date']; // Get the post date
-                  final formattedDate = DateTime.tryParse(date ?? '') ??
-                      DateTime.now(); // Guard malformed dates
-                  final formattedTime =
-                      "${formattedDate.day}-${formattedDate.month}-${formattedDate.year} ${formattedDate.hour}:${formattedDate.minute}"; // Format date and time
+                  final formattedTime = formatWordPressDate(
+                    post['date'],
+                    dateGmt: post['date_gmt'],
+                  );
 
                   // Assuming categories are embedded under 'wp:term'
                   final category = post['_embedded']?['wp:term']?[0]?[0]
@@ -504,6 +517,9 @@ class _MyHomeState extends State<MyHome> {
                             title: title,
                             content: content,
                             imageUrl: imageUrl,
+                            link: (post['link'] ?? 'https://hamarahathras.com/')
+                                .toString(),
+                            contentImages: contentImages,
                             author: author, // Pass author name
                             time: formattedTime, // Pass formatted time
                           ),
@@ -515,7 +531,8 @@ class _MyHomeState extends State<MyHome> {
                       child: Card(
                         child: Padding(
                           padding: const EdgeInsets.all(
-                              8.0), // Add padding inside the card
+                            8.0,
+                          ), // Add padding inside the card
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -543,11 +560,13 @@ class _MyHomeState extends State<MyHome> {
                                           overflow: TextOverflow
                                               .ellipsis, // Add ellipsis if the text overflows
                                           style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold),
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                         const SizedBox(
-                                            height: 5), // Add spacing
+                                          height: 5,
+                                        ), // Add spacing
                                         Text(
                                           formattedTime, // Display the formatted date and time
                                           style: const TextStyle(
@@ -561,13 +580,16 @@ class _MyHomeState extends State<MyHome> {
                                   ),
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(
-                                        8.0), // Rounded corners for the image
+                                      8.0,
+                                    ), // Rounded corners for the image
                                     child: Image.network(
                                       secureWordPressImageUrl(imageUrl),
                                       errorBuilder:
                                           (context, error, stackTrace) {
-                                        return const Icon(Icons.error,
-                                            size: 50);
+                                        return const Icon(
+                                          Icons.error,
+                                          size: 50,
+                                        );
                                       },
                                       width: 125, // Set the width of the image
                                       height:
@@ -579,8 +601,8 @@ class _MyHomeState extends State<MyHome> {
                                 ],
                               ),
                               const SizedBox(
-                                  height:
-                                      10), // Add space between the image and content
+                                height: 10,
+                              ), // Add space between the image and content
                             ],
                           ),
                         ),
@@ -636,10 +658,7 @@ class _MyHomeState extends State<MyHome> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 16.0,
-                    ),
+                    style: const TextStyle(color: Colors.black, fontSize: 16.0),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -670,12 +689,7 @@ class _MyHomeState extends State<MyHome> {
             ),
           ],
         ),
-        child: ClipRRect(
-          child: Image.asset(
-            imagePath,
-            fit: BoxFit.fill,
-          ),
-        ),
+        child: ClipRRect(child: Image.asset(imagePath, fit: BoxFit.fill)),
       ),
     );
   }
@@ -695,8 +709,11 @@ class _MyHomeState extends State<MyHome> {
           child: Image.network(
             secureWordPressImageUrl(imagePath),
             fit: BoxFit.fill,
-            loadingBuilder: (BuildContext context, Widget child,
-                ImageChunkEvent? loadingProgress) {
+            loadingBuilder: (
+              BuildContext context,
+              Widget child,
+              ImageChunkEvent? loadingProgress,
+            ) {
               if (loadingProgress == null) return child;
               return Center(
                 child: CircularProgressIndicator(
@@ -709,7 +726,9 @@ class _MyHomeState extends State<MyHome> {
             },
             errorBuilder:
                 (BuildContext context, Object error, StackTrace? stackTrace) {
-              return const Center(child: Icon(Icons.error, color: Colors.red));
+              return const Center(
+                child: Icon(Icons.error, color: Colors.red),
+              );
             },
           ),
         ),
@@ -718,8 +737,11 @@ class _MyHomeState extends State<MyHome> {
   }
 
   Future<void> _fetchGoogleSheetBanner() async {
-    final response = await http.get(Uri.parse(
-        'https://sheets.googleapis.com/v4/spreadsheets/YOUR_SHEET_ID/values/YOUR_RANGE?key=YOUR_API_KEY'));
+    final response = await http.get(
+      Uri.parse(
+        'https://sheets.googleapis.com/v4/spreadsheets/YOUR_SHEET_ID/values/YOUR_RANGE?key=YOUR_API_KEY',
+      ),
+    );
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -750,6 +772,8 @@ class PostDetailPage extends StatefulWidget {
   final String imageUrl;
   final String author;
   final String time;
+  final List<String> contentImages;
+  final String link;
 
   // Updated constructor with optional parameters
   const PostDetailPage({
@@ -759,44 +783,43 @@ class PostDetailPage extends StatefulWidget {
     required this.imageUrl,
     this.author = 'Unknown Author', // Default value for author
     this.time = 'Not Available', // Default value for time
+    this.contentImages = const [],
+    this.link = 'https://hamarahathras.com/',
   });
   @override
   State<PostDetailPage> createState() => _PostDetailPageState();
 }
 
 class _PostDetailPageState extends State<PostDetailPage> {
-  void ShareText() {
-    Share.share('https://hamarahathras.com');
+  String get _shareText => '${widget.title}\n${widget.link}';
+
+  Future<void> _shareNormally() async {
+    await Share.share(_shareText);
   }
 
-  void _launchWhatsAppShare() async {
-    final String linkToShare = 'https://hamarahathras.com'; // Link to share
-    final String encodedLinkToShare = Uri.encodeComponent(linkToShare);
-    final String whatsappUrl =
-        'whatsapp://send?text=$encodedLinkToShare'; // WhatsApp sharing URL
+  Future<void> _shareToWhatsApp() async {
+    await launchUrl(
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_shareText)}'),
+      mode: LaunchMode.externalApplication,
+    );
+  }
 
-    // Attempt to launch WhatsApp with the sharing URL
-    try {
-      final bool launched = await launch(whatsappUrl);
-      if (!launched) {
-        // If WhatsApp can't be launched, you can prompt the user to download it
-        throw 'Could not launch $whatsappUrl';
-      }
-    } catch (e) {
-      print(e);
-      // Optionally, you can provide a download link for WhatsApp
-      const downloadUrlAndroid =
-          'https://play.google.com/store/apps/details?id=com.whatsapp';
-      const downloadUrlIOS =
-          'https://apps.apple.com/app/whatsapp-messenger/id310633997';
+  Future<void> _shareToFacebook() async {
+    await launchUrl(
+      Uri.parse(
+        'https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(widget.link)}',
+      ),
+      mode: LaunchMode.externalApplication,
+    );
+  }
 
-      // Check the platform and redirect to the appropriate download link
-      if (Theme.of(context).platform == TargetPlatform.android) {
-        await launch(downloadUrlAndroid);
-      } else {
-        await launch(downloadUrlIOS);
-      }
-    }
+  Future<void> _shareToX() async {
+    await launchUrl(
+      Uri.parse(
+        'https://x.com/intent/post?text=${Uri.encodeComponent(widget.title)}&url=${Uri.encodeComponent(widget.link)}',
+      ),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   final ScrollController _detailScrollController = ScrollController();
@@ -807,21 +830,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
     super.dispose();
   }
 
-  void _launchhURL() async {
-    final Uri url = Uri.parse('https://www.facebook.com');
-    if (!await launchUrl(url)) {
-      print('Could not launch $url');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      appBar: const CustomAppBar(
-        isBackBtn: true,
-      ),
+      appBar: const CustomAppBar(isBackBtn: true),
       body: SingleChildScrollView(
         controller: _detailScrollController,
         padding: const EdgeInsets.only(bottom: 30),
@@ -832,9 +846,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Column(
                 children: [
-                  const SizedBox(
-                    height: 10,
-                  ),
+                  const SizedBox(height: 10),
                   Text(
                     widget.title,
                     style: const TextStyle(
@@ -844,91 +856,123 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   ),
                   Row(
                     children: [
-                      Text(
-                        'न्यूज डेस्क, हमारा हाथरस:\nTime: ${widget.time}', // Adding "Time: " before the time
-                        style: const TextStyle(fontSize: 16),
+                      Expanded(
+                        child: Text(
+                          'न्यूज डेस्क, हमारा हाथरस:\nTime: ${widget.time}',
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ),
-                      const SizedBox(
-                          width: 10), // Space between time and author
+                      NewsSpeechButton(
+                          title: widget.title, content: widget.content),
                     ],
                   ),
                   const SizedBox(height: 18),
                 ],
               ),
             ),
-            CarouselSlider(
-              items: [
-                ...banners2List.map((value) {
-                  return _buildImageSliderNetwork(h, value);
-                }),
-              ],
-              options: CarouselOptions(
-                height: h * 0.18,
-                autoPlay: true,
-                enlargeCenterPage: true,
-                viewportFraction: 1.0,
+            MetaSliderBanner(height: h * 0.18),
+            if (widget.imageUrl.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: h * 0.42),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Image.network(
+                      secureWordPressImageUrl(widget.imageUrl),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.image_not_supported_outlined),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Share on WhatsApp',
+                    onPressed: _shareToWhatsApp,
+                    icon: Image.asset('Assets/Images/mywhats.png',
+                        width: 28, height: 28),
+                  ),
+                  IconButton(
+                    tooltip: 'Share on Facebook',
+                    onPressed: _shareToFacebook,
+                    icon: Image.asset('Assets/Images/myface.png',
+                        width: 28, height: 28),
+                  ),
+                  IconButton(
+                    tooltip: 'Share on X',
+                    onPressed: _shareToX,
+                    icon: Image.asset('Assets/Images/x-logo.png',
+                        width: 28, height: 28),
+                  ),
+                  IconButton(
+                    tooltip: 'More sharing options',
+                    onPressed: _shareNormally,
+                    icon: const Icon(Icons.share),
+                  ),
+                ],
               ),
             ),
-            if (widget.imageUrl.isNotEmpty)
-              Image.network(
-                secureWordPressImageUrl(widget.imageUrl),
-                errorBuilder: (context, error, stackTrace) {
-                  return const Icon(Icons.error, size: 50);
-                },
-                width: double.infinity,
-                height: 200, // Adjust the height as needed
-                fit: BoxFit.cover,
-              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Column(
                 children: [
                   const SizedBox(height: 20),
                   const Divider(),
-                  Text(
-                    widget.content,
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(
-                    height: 12,
-                  ),
+                  Text(widget.content, style: const TextStyle(fontSize: 16)),
+                  for (final image in widget.contentImages)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: h * 0.55),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Image.network(
+                            secureWordPressImageUrl(image),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
                   const Align(
                     alignment: Alignment.centerLeft,
-                    child: BoldText2(
-                      name: 'Author by',
-                      fontsize: 18,
-                    ),
+                    child: BoldText2(name: 'Author by', fontsize: 18),
                   ),
                   Container(
                     height: h * 0.14,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                        color: Colors.black12,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          width: 2,
-                          color: Colors.black,
-                        )),
+                      color: Colors.black12,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(width: 2, color: Colors.black),
+                    ),
                     child: Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const CircleAvatar(
-                              radius: 30,
-                              backgroundColor: Colors.grey,
-                              child: Icon(
-                                Icons.person,
-                                color: Colors.blueGrey,
-                                size: 30,
-                              )),
-                          const SizedBox(
-                            height: 20,
+                            radius: 30,
+                            backgroundColor: Colors.grey,
+                            child: Icon(
+                              Icons.person,
+                              color: Colors.blueGrey,
+                              size: 30,
+                            ),
                           ),
+                          const SizedBox(height: 20),
                           BoldText2(
                             name: widget.author,
                             fontsize: 20,
                             color: Colors.black,
-                          )
+                          ),
                         ],
                       ),
                     ),
@@ -949,18 +993,20 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   PaginatedPostsList(
                     scrollController: _detailScrollController,
                     itemBuilder: (context, post, index) {
-                      final title = post['title']['rendered'] ?? '';
-                      final content = post['content']['rendered'].replaceAll(
-                          RegExp(r'<[^>]*>'), ''); // Remove HTML tags
+                      final title =
+                          stripWordPressHtml(post['title']?['rendered']);
+                      final renderedContent =
+                          post['content']?['rendered']?.toString() ?? '';
+                      final content = stripWordPressHtml(renderedContent);
+                      final contentImages =
+                          extractWordPressImageUrls(renderedContent);
                       final imageUrl = post['_embedded']?['wp:featuredmedia']
                               ?[0]?['source_url'] ??
                           '';
-                      final date = post['date'] ?? '';
-                      final formattedDate =
-                          DateTime.tryParse(date ?? '') ?? DateTime.now();
-                      final formattedTime =
-                          "${formattedDate.day}-${formattedDate.month}-${formattedDate.year} "
-                          "${formattedDate.hour}:${formattedDate.minute}";
+                      final formattedTime = formatWordPressDate(
+                        post['date'],
+                        dateGmt: post['date_gmt'],
+                      );
 
                       // Extract author name
                       final author = post['_embedded']?['author']?[0]
@@ -981,6 +1027,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                 title: title,
                                 content: content,
                                 imageUrl: imageUrl,
+                                link: (post['link'] ??
+                                        'https://hamarahathras.com/')
+                                    .toString(),
+                                contentImages: contentImages,
                                 author: author, // Pass author name
                                 time: formattedTime, // Pass formatted time
                               ),
@@ -990,7 +1040,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                         child: Card(
                           child: Padding(
                             padding: const EdgeInsets.all(
-                                8.0), // Add padding inside the card
+                              8.0,
+                            ), // Add padding inside the card
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1014,8 +1065,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                             title,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
-                                            style:
-                                                const TextStyle(fontSize: 18),
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                            ),
                                           ),
                                           const SizedBox(height: 5),
                                           Row(
@@ -1043,14 +1095,17 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                     ),
                                     if (imageUrl.isNotEmpty)
                                       ClipRRect(
-                                        borderRadius:
-                                            BorderRadius.circular(8.0),
+                                        borderRadius: BorderRadius.circular(
+                                          8.0,
+                                        ),
                                         child: Image.network(
                                           secureWordPressImageUrl(imageUrl),
                                           errorBuilder:
                                               (context, error, stackTrace) {
-                                            return const Icon(Icons.error,
-                                                size: 50);
+                                            return const Icon(
+                                              Icons.error,
+                                              size: 50,
+                                            );
                                           },
                                           width: 125,
                                           height: 100,
@@ -1073,7 +1128,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
           ],
         ),
       ),
-      bottomNavigationBar: const BannerAdWidget(),
+      // Main provides the persistent footer banner for this tab.
     );
   }
 
@@ -1139,10 +1194,7 @@ Widget _buildImageSliderNetwork(double height, String imagePath) {
           errorBuilder:
               (BuildContext context, Object error, StackTrace? stackTrace) {
             return const Center(
-              child: Text(
-                'No Image',
-                style: TextStyle(color: Colors.grey),
-              ),
+              child: Text('No Image', style: TextStyle(color: Colors.grey)),
             );
           },
         ),

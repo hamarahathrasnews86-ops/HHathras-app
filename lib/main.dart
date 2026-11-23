@@ -7,25 +7,32 @@ import 'package:get/get.dart';
 import 'package:hathras/Common/Languages.dart';
 import 'package:hathras/UI/Main.dart';
 import 'package:provider/provider.dart';
+
 import 'Common/Provider.dart';
 import 'Common/Shared_pref.dart';
 import 'UI/Category.dart';
 import 'UI/TABS/AProvider.dart';
 import 'widgets/admob/mobile_ads_initializer.dart';
+import 'widgets/admob/app_open_ads.dart';
+import 'Common/notification_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Ads are optional; launch the app even when the ads service is unavailable.
   unawaited(initializeMobileAdsSafely().then<void>((_) {}));
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider(create: (context) => StateControllerA()),
-      ChangeNotifierProvider(create: (context) => StateControllerB()),
-      ChangeNotifierProvider(create: (context) => FontSizeNotifier()),
-      ChangeNotifierProvider(create: (context) => UiProvider()..init()),
-    ],
-    child: const MyApp(),
-  ));
+  unawaited(AppOpenAdManager.instance.start());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => StateControllerA()),
+        ChangeNotifierProvider(create: (context) => StateControllerB()),
+        ChangeNotifierProvider(create: (context) => FontSizeNotifier()),
+        ChangeNotifierProvider(create: (context) => UiProvider()..init()),
+      ],
+      child: const MyApp(),
+    ),
+  );
+  unawaited(NotificationService.instance.initialize());
 }
 
 class MyApp extends StatefulWidget {

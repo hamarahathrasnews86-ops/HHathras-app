@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hathras/UI/Auth/Signup_page.dart';
 // import 'package:hathras/UI/Auth/Signup_page.dart';
-import 'package:hathras/UI/Home.dart';
+import 'package:hathras/UI/Main.dart';
 
 import '../../Common/Bold_Text.dart';
 import '../../Common/Bold_Text2.dart';
@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 
 import '../../Common/CustomTextFormField.dart';
 import '../../Common/Utils.dart';
+
 class Login_Page extends StatefulWidget {
   const Login_Page({super.key});
 
@@ -23,7 +24,6 @@ class _Login_PageState extends State<Login_Page> {
   final FocusNode passwordFocus = FocusNode();
   final FocusNode emailFocus = FocusNode();
 
-
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
@@ -34,7 +34,6 @@ class _Login_PageState extends State<Login_Page> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-
             Image.asset(
               'Assets/Images/app.png',
               height: h * 0.05,
@@ -70,7 +69,8 @@ class _Login_PageState extends State<Login_Page> {
                     ),
                   ],
                 ),
-                BoldText2(name: "Hello,Welcome back to your Account", fontsize: 16),
+                BoldText2(
+                    name: "Hello,Welcome back to your Account", fontsize: 16),
                 SizedBox(height: 25),
                 BoldText2(name: "EMAIL ID", fontsize: 16),
                 CustomTextFormField(
@@ -82,7 +82,6 @@ class _Login_PageState extends State<Login_Page> {
                   validationType: ValidationType.email,
                   hintText: "Enter email-id",
                 ),
-
                 SizedBox(height: 12),
                 BoldText2(name: "PASSWORD", fontsize: 16),
                 CustomTextFormField(
@@ -91,17 +90,21 @@ class _Login_PageState extends State<Login_Page> {
                   validationType: ValidationType.amount,
                 ),
                 SizedBox(height: 12),
-
                 SizedBox(height: 12),
-                Container(height: 50,width: double.infinity,
+                Container(
+                  height: 50,
+                  width: double.infinity,
                   decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.red
-                  ),
-                  child: TextButton(child: Text("SUBMIT",style: TextStyle(color: Colors.white),),
-                    onPressed: (){
+                      color: Colors.red),
+                  child: TextButton(
+                    child: Text(
+                      "SUBMIT",
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    onPressed: () {
                       // if (_formKey.currentState?.validate() ?? false) {
-                      Get.to(()=>Home());
+                      Get.to(() => const Main());
                       // }else{
                       //   ScaffoldMessenger.of(context).showSnackBar(
                       //     SnackBar(content: Text('Please Enter Your Data')),
@@ -111,27 +114,39 @@ class _Login_PageState extends State<Login_Page> {
                   ),
                 ),
                 SizedBox(height: 12),
-                Row(mainAxisAlignment: MainAxisAlignment.center,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     BoldText2(name: "Not register yet ?", fontsize: 16),
-                    TextButton(onPressed: (){
-                       Get.to(()=>Signup_Page());
-                    }, child: Text("Create Account",style: TextStyle(color: Colors.black,fontSize: 18,fontWeight: FontWeight.bold),))
+                    TextButton(
+                        onPressed: () {
+                          Get.to(() => Signup_Page());
+                        },
+                        child: Text(
+                          "Create Account",
+                          style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold),
+                        ))
                   ],
                 ),
                 SizedBox(height: 10),
                 Align(
                   alignment: Alignment.center,
                   child: InkWell(
-                    onTap: () {
-                    },
+                    onTap: () {},
                     child: BoldText2(name: 'Or Sign up with', fontsize: 16),
                   ),
                 ),
                 SizedBox(height: 12),
-                Row(mainAxisAlignment: MainAxisAlignment.center,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset("Assets/Images/img.png",height: h*0.028,),
+                    Image.asset(
+                      "Assets/Images/img.png",
+                      height: h * 0.028,
+                    ),
                     SizedBox(
                       width: 20,
                     ),

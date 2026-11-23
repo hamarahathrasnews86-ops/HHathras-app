@@ -1,150 +1,140 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hathras/Common/wordpress_categories.dart';
 import 'package:hathras/UI/Home.dart';
-import 'package:hathras/widgets/admob/banner_ads.dart';
-import 'package:hathras/widgets/admob/native_ads.dart';
-import '../Common/Bold_Text.dart';
-import 'Main.dart';
+import 'package:hathras/UI/Main.dart';
 
 class MyCat extends StatefulWidget {
+  const MyCat({super.key});
+
   @override
   State<MyCat> createState() => _MyCatState();
 }
 
 class _MyCatState extends State<MyCat> {
-  final List<String> tabTitles = [
-    'Home',
-    'हाथरस शहर',
-    'सादाबाद',
-    'सिकन्दराराऊ',
-    'सासनी',
-    'आसपास',
-    'देश विदेश',
-    'खेल',
-    'नौकरियां',
-    'प्रमुख रक्त दाता',
-    'आज के दर्शन',
-    'येलो पेजेस',
-    'बस समय',
-    'रेल समय',
-    'साहित्य',
-    'हाथरस-का-इतिहास',
-    'सरकारी योजनाएं',
-    'खरीद/बिक्री'
-  ];
+  late Future<List<WordPressCategory>> _categoriesFuture;
 
-  final List<String> imagePaths = [
-    "Assets/Images/homeneimg.jpg",
-    "Assets/Images/hathrasimg.jpg",
-    "Assets/Images/sadhabadimg.jpg",
-    "Assets/Images/sikhimg.jpg",
-    "Assets/Images/sashni.jpg",
-    "Assets/Images/nearmeimg.jpg",
-    "Assets/Images/deshvideshimg.jpg",
-    "Assets/Images/khelimg.jpg",
-    "Assets/Images/nokriimg.jpg",
-    "Assets/Images/blooddonorimg.jpg",
-    "Assets/Images/todayView.jpg",
-    "Assets/Images/yeloimg.jpg",
-    "Assets/Images/Bustimeimg.jpg",
-    "Assets/Images/trainimg.jpg",
-    "Assets/Images/sahitya.jpg",
-    "Assets/Images/hathrashistory.jpg",
-    "Assets/Images/sarkariyojna.jpg",
-    "Assets/Images/buy.jpg",
-  ];
+  static const _categoryImages = <int, String>{
+    46: 'Assets/Images/hathrasimg.jpg',
+    47: 'Assets/Images/sadhabadimg.jpg',
+    49: 'Assets/Images/deshvideshimg.jpg',
+    50: 'Assets/Images/nearmeimg.jpg',
+    51: 'Assets/Images/sikhimg.jpg',
+    53: 'Assets/Images/sashni.jpg',
+    58: 'Assets/Images/yeloimg.jpg',
+    65: 'Assets/Images/blooddonorimg.jpg',
+    133: 'Assets/Images/blooddonorimg.jpg',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _categoriesFuture = WordPressCategoryService.fetchCategories();
+  }
+
+  Future<void> _refresh() async {
+    final request = WordPressCategoryService.fetchCategories(refresh: true);
+    setState(() => _categoriesFuture = request);
+    await request;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final h = MediaQuery.of(context).size.height;
-    final w = MediaQuery.of(context).size.width;
-
     return Scaffold(
-      appBar: CustomAppBar(),
-      // appBar: AppBar(
-      //   backgroundColor: Colors.black,
-      //   title: Row(
-      //     mainAxisAlignment: MainAxisAlignment.start,
-      //     children: [
-      //       Image.asset('Assets/Images/app.png', height: h * 0.05, fit: BoxFit.cover),
-      //       const Spacer(),
-      //     ],
-      //   ),
-      //   titleSpacing: -40.0,
-      //   leading: Container(),
-      // ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            BoldText(name: "message".tr, fontsize: 18),
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.center,
-              child: Text(
-                "name".tr,
-                textAlign: TextAlign.center,
+      appBar: const CustomAppBar(),
+      body: FutureBuilder<List<WordPressCategory>>(
+        future: _categoriesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              child: CircularProgressIndicator(color: Colors.red),
+            );
+          }
+          if (snapshot.hasError || snapshot.data == null) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load categories from the website.'),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: () => setState(() {
+                      _categoriesFuture =
+                          WordPressCategoryService.fetchCategories(
+                              refresh: true);
+                    }),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 0.0,
-              runSpacing: 8.0,
-              children: List.generate(
-                tabTitles.length,
-                (index) {
-                  if (index % 3 == 0 && index != 0) {
-                    return NativeAdWidget(key: Key('$index'));
-                  }
-                  return InkWell(
-                    onTap: () => Get.to(() => const Home(), arguments: index),
-                    child: Container(
-                      constraints: BoxConstraints(
-                        minWidth: 100,
-                        maxWidth: w / 2 - 8,
+            );
+          }
+
+          final categories = snapshot.data!;
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 24),
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: categories.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 1.25,
+              ),
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                final image = _categoryImages[category.id] ??
+                    'Assets/Images/homeneimg.jpg';
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => Get.to(
+                    () => Main(initialCategoryId: category.id),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          image,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: Colors.red),
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 12),
-                      child: Column(
-                        children: [
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: h * 0.14,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Opacity(
-                                  opacity: 0.5,
-                                  child: Image.asset(imagePaths[index], width: double.infinity, height: h * 0.14, fit: BoxFit.fill),
-                                ),
-                              ),
-                              Center(
-                                child: Text(
-                                  tabTitles[index],
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ],
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.black.withOpacity(0.52),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Center(
+                          child: Text(
+                            category.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    ],
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          );
+        },
       ),
-      // bottomNavigationBar: const BannerAdWidget(),
     );
   }
 }

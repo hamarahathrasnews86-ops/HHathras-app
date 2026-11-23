@@ -10,12 +10,7 @@ class NativeAdWidget extends StatefulWidget {
   final double? height;
   final double? width;
   final BoxConstraints? constraints;
-  const NativeAdWidget({
-    this.height,
-    this.constraints,
-    super.key,
-    this.width,
-  });
+  const NativeAdWidget({this.height, this.constraints, super.key, this.width});
 
   @override
   _NativeAdWidgetState createState() => _NativeAdWidgetState();
@@ -30,7 +25,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      if (!kIsWeb && kReleaseMode) {
+      if (!kIsWeb) {
         _loadNativeAd();
       }
     });
@@ -42,6 +37,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
+          if (!mounted) return;
           setState(() {
             _isAdLoaded = true;
             isError = false;
@@ -49,6 +45,10 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
         },
         onAdFailedToLoad: (ad, error) {
           debugPrint('Native ad failed to load: $error');
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
           setState(() {
             isError = true;
             _isAdLoaded = false;
@@ -117,9 +117,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
       child: _isAdLoaded
           ? ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: AdWidget(
-                ad: _nativeAd!,
-              ),
+              child: AdWidget(ad: _nativeAd!),
             )
           : Shimmer.fromColors(
               baseColor: Colors.grey[300]!,
@@ -130,9 +128,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
                   height: widget.height ?? (h * 0.144),
                   width: widget.width ?? (0.425 * w),
                   constraints: widget.constraints,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                  ),
+                  decoration: const BoxDecoration(color: Colors.white),
                 ),
               ),
             ),

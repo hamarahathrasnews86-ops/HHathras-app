@@ -8,13 +8,17 @@ import 'package:hathras/UI/MyCat.dart';
 import 'package:hathras/UI/Setting.dart';
 import 'package:hathras/UI/mydart.dart';
 import 'package:hathras/widgets/admob/banner_ads.dart';
+
 import 'BottomBar1.dart';
 import 'Category.dart';
 import 'Search.dart';
+
 import 'package:get/get.dart';
 
 class Main extends StatefulWidget {
-  const Main({super.key});
+  const Main({super.key, this.initialCategoryId});
+
+  final int? initialCategoryId;
 
   @override
   State<Main> createState() => _MainState();
@@ -22,13 +26,18 @@ class Main extends StatefulWidget {
 
 class _MainState extends State<Main> {
   int _currentIndex = 0;
-  final List<Widget> _widgetList = [
-    const Home(),
-    MyCat(),
-    // Login_Page(),
-    const Helo(),
-    const Setting()
-  ];
+  late final List<Widget> _widgetList;
+
+  @override
+  void initState() {
+    super.initState();
+    _widgetList = [
+      Home(initialCategoryId: widget.initialCategoryId),
+      const MyCat(),
+      const Helo(),
+      const Setting(),
+    ];
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -60,7 +69,7 @@ class _MainState extends State<Main> {
         body: Column(
           children: [
             Flexible(child: _widgetList[_currentIndex]),
-            BannerAdWidget(),
+            SafeArea(top: false, child: const BannerAdWidget()),
           ],
         ),
         bottomNavigationBar: Container(
@@ -108,7 +117,9 @@ class _MainState extends State<Main> {
               ],
               unselectedItemColor: unselectedColor,
               selectedLabelStyle: const TextStyle(
-                  color: Colors.grey, fontWeight: FontWeight.bold),
+                color: Colors.grey,
+                fontWeight: FontWeight.bold,
+              ),
               selectedItemColor: Colors.red,
               selectedFontSize: 12,
               unselectedFontSize: 12,

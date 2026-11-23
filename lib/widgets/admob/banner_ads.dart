@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hathras/config/config.dart';
+
 import 'mobile_ads_initializer.dart';
 
 class BannerAdWidget extends StatefulWidget {
@@ -21,7 +22,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb && kReleaseMode) {
+    if (!kIsWeb) {
       _loadBannerWhenReady();
     }
   }

@@ -1,14 +1,16 @@
 import 'package:hathras/Common/wordpress_url.dart';
+import 'package:hathras/Common/news_format.dart';
+
 import 'dart:convert';
-import 'package:carousel_slider/carousel_slider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hathras/Common/Colors.dart';
 import 'package:hathras/UI/Details_News.dart';
+import 'package:hathras/widgets/metaslider_banner.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
-import 'package:carousel_slider/carousel_controller.dart';
 
 class PostService {
   final String baseUrl = "https://hamarahathras.com/wp-json/wp/v2/posts?_embed";
@@ -84,10 +86,12 @@ class _DetailPageColorState extends State<DetailPageColor> {
     final String imageTitle = widget.title; // Title to share
 
     // Use asterisks (*) to make the title bold in WhatsApp
-    final String whatsAppMessage = '*$imageTitle*\n$linkToShare\nImage: $imageUrl';
+    final String whatsAppMessage =
+        '*$imageTitle*\n$linkToShare\nImage: $imageUrl';
 
     // WhatsApp sharing URL scheme
-    final String whatsAppUrl = 'https://wa.me/?text=${Uri.encodeComponent(whatsAppMessage)}';
+    final String whatsAppUrl =
+        'https://wa.me/?text=${Uri.encodeComponent(whatsAppMessage)}';
 
     try {
       // Launch WhatsApp with the pre-filled message
@@ -152,29 +156,9 @@ class _DetailPageColorState extends State<DetailPageColor> {
             children: [
               Text(
                 widget.title,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: CarouselSlider(
-                  items: [
-                    _buildImageSlider(h, "Assets/Images/car1.jpg"),
-                    _buildImageSlider(h, "Assets/Images/car2.jpg"),
-                    _buildImageSlider(h, "Assets/Images/car3.jpg"),
-                    _buildImageSlider(h, "Assets/Images/car4.jpg"),
-                    _buildImageSlider(h, "Assets/Images/car5.jpg"),
-                  ],
-                  options: CarouselOptions(
-                    height: h * 0.18,
-                    autoPlay: true,
-                    enlargeCenterPage: true,
-                    viewportFraction: 1.0,
-                  ),
-                ),
-              ),
+              MetaSliderBanner(height: h * 0.18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
@@ -184,9 +168,7 @@ class _DetailPageColorState extends State<DetailPageColor> {
                   ),
                 ],
               ),
-              SizedBox(
-                height: 10,
-              ),
+              SizedBox(height: 10),
               if (widget.imageUrl.isNotEmpty)
                 Image.network(
                   secureWordPressImageUrl(widget.imageUrl),
@@ -199,10 +181,7 @@ class _DetailPageColorState extends State<DetailPageColor> {
                 ),
               SizedBox(height: 10),
               Divider(),
-              Text(
-                widget.content,
-                style: TextStyle(fontSize: 16),
-              ),
+              Text(widget.content, style: TextStyle(fontSize: 16)),
               SizedBox(height: 20),
               Padding(
                 padding: const EdgeInsets.all(8.0),
@@ -210,10 +189,7 @@ class _DetailPageColorState extends State<DetailPageColor> {
                   alignment: Alignment.topLeft,
                   child: Text(
                     "Recent News",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -221,7 +197,9 @@ class _DetailPageColorState extends State<DetailPageColor> {
                 future: postService.fetchPosts(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(child: CircularProgressIndicator(color: Colors.red));
+                    return Center(
+                      child: CircularProgressIndicator(color: Colors.red),
+                    );
                   } else if (snapshot.hasError) {
                     return Center(child: Text("Error: ${snapshot.error}"));
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
@@ -229,43 +207,42 @@ class _DetailPageColorState extends State<DetailPageColor> {
                   } else {
                     return ListView.builder(
                       shrinkWrap: true, // Prevent overflow
-                      physics: NeverScrollableScrollPhysics(), // Prevent scrolling inside the list
-                      itemCount: snapshot.data!.length + 1, // Add 1 for the "Hello World" message
+                      physics:
+                          NeverScrollableScrollPhysics(), // Prevent scrolling inside the list
+                      itemCount: snapshot.data!.length +
+                          1, // Add 1 for the "Hello World" message
                       itemBuilder: (context, index) {
                         // After displaying 3 posts, display "Hello World"
                         if (index == 3) {
                           return Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: CarouselSlider(
-                              items: [
-                                _buildImageSlider(h, "Assets/Images/car1.jpg"),
-                                _buildImageSlider(h, "Assets/Images/car2.jpg"),
-                                _buildImageSlider(h, "Assets/Images/car3.jpg"),
-                                _buildImageSlider(h, "Assets/Images/car4.jpg"),
-                                _buildImageSlider(h, "Assets/Images/car5.jpg"),
-                              ],
-                              options: CarouselOptions(
-                                height: h * 0.18,
-                                autoPlay: true,
-                                enlargeCenterPage: true,
-                                viewportFraction: 1.0,
-                              ),
-                            ),
+                            child: MetaSliderBanner(height: h * 0.18),
                           );
                         }
 
                         // If we are before or after the "Hello World" message, display posts
                         if (index < snapshot.data!.length) {
                           final post = snapshot.data![index];
-                          final title = post['title']['rendered'];
-                          final content = post['content']['rendered'].replaceAll(RegExp(r'<[^>]*>'), ''); // Remove HTML tags
-                          final imageUrl = post['_embedded']?['wp:featuredmedia']?[0]?['source_url'] ?? '';
-                          final date = post['date']; // Get the post date
-                          final formattedDate = DateTime.parse(date); // Convert date to DateTime object
-                          final formattedTime = "${formattedDate.day}-${formattedDate.month}-${formattedDate.year} ${formattedDate.hour}:${formattedDate.minute}"; // Format date and time
+                          final title = stripWordPressHtml(
+                            post['title']?['rendered'],
+                          );
+                          final renderedContent =
+                              post['content']?['rendered']?.toString() ?? '';
+                          final content = stripWordPressHtml(renderedContent);
+                          final contentImages =
+                              extractWordPressImageUrls(renderedContent);
+                          final imageUrl = post['_embedded']
+                                  ?['wp:featuredmedia']?[0]?['source_url'] ??
+                              '';
+                          final formattedTime = formatWordPressDate(
+                            post['date'],
+                            dateGmt: post['date_gmt'],
+                          );
 
                           // Assuming categories are embedded under 'wp:term'
-                          final category = post['_embedded']?['wp:term']?[0]?[0]?['name'] ?? 'Uncategorized';
+                          final category = post['_embedded']?['wp:term']?[0]?[0]
+                                  ?['name'] ??
+                              'Uncategorized';
 
                           return InkWell(
                             onTap: () {
@@ -276,13 +253,16 @@ class _DetailPageColorState extends State<DetailPageColor> {
                                     title: title,
                                     content: content,
                                     imageUrl: imageUrl,
+                                    contentImages: contentImages,
                                   ),
                                 ),
                               );
                             },
                             child: Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(8.0), // Add padding inside the card
+                                padding: const EdgeInsets.all(
+                                  8.0,
+                                ), // Add padding inside the card
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -291,51 +271,67 @@ class _DetailPageColorState extends State<DetailPageColor> {
                                         Expanded(
                                           // Make the text area take available space
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start, // Align text to the start
+                                            crossAxisAlignment: CrossAxisAlignment
+                                                .start, // Align text to the start
                                             children: [
                                               Text(
                                                 category, // Display the post category
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 14,
-                                                  color: Colors.red, // Highlight the category
+                                                  color: Colors
+                                                      .red, // Highlight the category
                                                 ),
                                               ),
                                               SizedBox(height: 5),
                                               Text(
                                                 title,
-                                                maxLines: 2, // Limit title to 2 lines
-                                                overflow: TextOverflow.ellipsis, // Add ellipsis if the text overflows
-                                                style: TextStyle(
-                                                  fontSize: 18,
-                                                ),
+                                                maxLines:
+                                                    2, // Limit title to 2 lines
+                                                overflow: TextOverflow
+                                                    .ellipsis, // Add ellipsis if the text overflows
+                                                style: TextStyle(fontSize: 18),
                                               ),
-                                              SizedBox(height: 5), // Add spacing
+                                              SizedBox(
+                                                height: 5,
+                                              ), // Add spacing
                                               Text(
                                                 formattedTime, // Display the formatted date and time
                                                 style: TextStyle(
                                                   fontSize: 12,
-                                                  color: Colors.grey, // Use a lighter color for time
+                                                  color: Colors
+                                                      .grey, // Use a lighter color for time
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
                                         ClipRRect(
-                                          borderRadius: BorderRadius.circular(8.0), // Rounded corners for the image
+                                          borderRadius: BorderRadius.circular(
+                                            8.0,
+                                          ), // Rounded corners for the image
                                           child: Image.network(
                                             secureWordPressImageUrl(imageUrl),
-                                            errorBuilder: (context, error, stackTrace) {
-                                              return Icon(Icons.error, size: 50);
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                              return Icon(
+                                                Icons.error,
+                                                size: 50,
+                                              );
                                             },
-                                            width: 125, // Set the width of the image
-                                            height: 100, // Set the height of the image
-                                            fit: BoxFit.fill, // Ensure the image covers the entire space
+                                            width:
+                                                125, // Set the width of the image
+                                            height:
+                                                100, // Set the height of the image
+                                            fit: BoxFit
+                                                .fill, // Ensure the image covers the entire space
                                           ),
                                         ),
                                       ],
                                     ),
-                                    SizedBox(height: 10), // Add space between the image and content
+                                    SizedBox(
+                                        height:
+                                            10), // Add space between the image and content
                                   ],
                                 ),
                               ),
@@ -348,7 +344,7 @@ class _DetailPageColorState extends State<DetailPageColor> {
                     );
                   }
                 },
-              )
+              ),
             ],
           ),
         ),
@@ -356,35 +352,4 @@ class _DetailPageColorState extends State<DetailPageColor> {
     );
   }
 
-  Widget _buildImageSlider(double height, String imagePath) {
-    return Padding(
-      padding: const EdgeInsets.all(2.0),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Container(
-          height: 30,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.5),
-                spreadRadius: 5,
-                blurRadius: 7,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10), // Ensure the image respects the rounded corners
-            child: Image.asset(
-              imagePath,
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hathras/Common/news_format.dart';
 
 import 'Details_News.dart';
 import 'TABS/FirstTab.dart';
@@ -12,7 +13,7 @@ class Post {
   Post({required this.title, this.imageUrl, required this.content});
 
   factory Post.fromJson(Map<String, dynamic> json) {
-    final title = json['title']['rendered'] ?? '';
+    final title = stripWordPressHtml(json['title']?['rendered']);
     final imageUrl =
         json['_embedded']?['wp:featuredmedia']?[0]?['source_url'] ?? null;
     final content = json['content']['rendered'] ?? '';
@@ -37,31 +38,28 @@ class _PrivacyPolicyState extends State<PrivacyPolicy> {
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
-    final w = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-
-            Image.asset(
-              'Assets/Images/app.png',
-              height: h * 0.05,
-              fit: BoxFit.cover,
-            ),
-            Spacer(), // This pushes everything to the left
-          ],
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Image.asset(
+                'Assets/Images/app.png',
+                height: h * 0.05,
+                fit: BoxFit.cover,
+              ),
+              Spacer(), // This pushes everything to the left
+            ],
+          ),
+          titleSpacing: -40.0,
+          leading: Container(),
         ),
-        titleSpacing: -40.0,
-        leading: Container(),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(16.0),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               'General',
               style: TextStyle(
@@ -134,57 +132,55 @@ class _PrivacyPolicyState extends State<PrivacyPolicy> {
               'Your Freedom to Withdraw Your Consent at Any Time\nIf you do not wish to accept cookies/local storage in connection with your use of the ABP Platform, you will need to delete, and block or disable cookies/local storage via your browser settings.',
               style: TextStyle(fontSize: 16.0),
             ),
-        Text(
-          'Welcome to Hamara Hathras News!',
-          style: TextStyle(
-            fontSize: 22.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 20),
-        Text(
-          'These Terms and Conditions (“T&C’s” or “Terms & Conditions”) govern your access to and use of this website...',
-          style: TextStyle(fontSize: 16.0),
-        ),
-        // More of the Terms and Conditions content goes here...
+            Text(
+              'Welcome to Hamara Hathras News!',
+              style: TextStyle(
+                fontSize: 22.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'These Terms and Conditions (“T&C’s” or “Terms & Conditions”) govern your access to and use of this website...',
+              style: TextStyle(fontSize: 16.0),
+            ),
+            // More of the Terms and Conditions content goes here...
 
-        // Contacting Us Section
-        SizedBox(height: 40),
-        Text(
-          'CONTACTING US',
-          style: TextStyle(
-            fontSize: 22.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'If there are any questions regarding this privacy policy you may contact:',
-          style: TextStyle(fontSize: 16.0),
-        ),
-        SizedBox(height: 20),
-        Text(
-          'Ayog Deepak – Founder of Hamara Hathras',
-          style: TextStyle(fontSize: 16.0, fontWeight: FontWeight.bold),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'Office address: Indra Nagar Colony, Aligarh Road, Hathras (Uttar Pradesh) - 204101',
-          style: TextStyle(fontSize: 16.0),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'E-mail: ayogdeepak@gmail.com',
-          style: TextStyle(fontSize: 16.0),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'Mobile Number: +91 9897466612',
-          style: TextStyle(fontSize: 16.0),
-        ),]
-      ),
-    )
-
-    );
+            // Contacting Us Section
+            SizedBox(height: 40),
+            Text(
+              'CONTACTING US',
+              style: TextStyle(
+                fontSize: 22.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'If there are any questions regarding this privacy policy you may contact:',
+              style: TextStyle(fontSize: 16.0),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Ayog Deepak – Founder of Hamara Hathras',
+              style: TextStyle(fontSize: 16.0, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Office address: Indra Nagar Colony, Aligarh Road, Hathras (Uttar Pradesh) - 204101',
+              style: TextStyle(fontSize: 16.0),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'E-mail: ayogdeepak@gmail.com',
+              style: TextStyle(fontSize: 16.0),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Mobile Number: +91 9897466612',
+              style: TextStyle(fontSize: 16.0),
+            ),
+          ]),
+        ));
   }
 }
