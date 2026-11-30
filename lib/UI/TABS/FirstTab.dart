@@ -456,36 +456,7 @@ class _MyHomeState extends State<MyHome> {
                 maxPosts: null,
                 bannerBuilder: (context) => Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: bannerStream(bannerType: 0),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const AspectRatio(
-                          aspectRatio: 2.4,
-                          child: Center(
-                            child: CircularProgressIndicator(color: Colors.red),
-                          ),
-                        );
-                      }
-                      if (snapshot.hasError) {
-                        return Center(child: Text('Error: ${snapshot.error}'));
-                      }
-                      return CarouselSlider(
-                        items: (snapshot.data ?? [])
-                            .map(
-                              (value) =>
-                                  _buildImageSliderNetwork(h, value['image']),
-                            )
-                            .toList(),
-                        options: CarouselOptions(
-                          autoPlay: true,
-                          aspectRatio: 2.4,
-                          enlargeCenterPage: true,
-                          viewportFraction: 1,
-                        ),
-                      );
-                    },
-                  ),
+                  child: MetaSliderBanner(height: h * 0.18),
                 ),
                 itemBuilder: (context, post, index) {
                   final title = stripWordPressHtml(post['title']?['rendered']);

@@ -60,10 +60,13 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     if (category.id == 58 || slug.contains('yellow-page')) {
       return const Yellow_Pages2();
     }
-    // Keep both directory-style sections rendered by the website so their
-    // tables and formatting stay consistent with WordPress.
-    if (category.id == 65 || category.id == 133) {
-      return ResponsiveWordPressWebView(url: category.link);
+    // The blood donor directory is maintained as a formatted WordPress page.
+    // Death announcements are regular posts and should use the native feed.
+    if (category.id == 65) {
+      return ResponsiveWordPressWebView(
+        url: category.link,
+        backgroundColor: const Color(0xFFFFEBEE),
+      );
     }
     final isBusOrRailTiming = category.id == 55 || category.id == 57;
     return CategoryNewsFeed(
@@ -125,6 +128,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
         _ensureTabController(categories);
         return WillPopScope(
           onWillPop: () async {
+            if (_tabController != null && _tabController!.index > 0) {
+              _tabController!.animateTo(0);
+              return false;
+            }
             return await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
@@ -189,10 +196,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   }
 
   Widget _buildTab(String label, bool isDark) => Tab(
-        child: Container(
-          height: double.infinity,
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
           child: Text(
             label,
             maxLines: 1,

@@ -33,7 +33,7 @@ class _MainState extends State<Main> {
     super.initState();
     _widgetList = [
       Home(initialCategoryId: widget.initialCategoryId),
-      const MyCat(),
+      MyCat(onCategorySelected: _openCategory),
       const Helo(),
       const Setting(),
     ];
@@ -42,6 +42,16 @@ class _MainState extends State<Main> {
   void _onItemTapped(int index) {
     setState(() {
       _currentIndex = index;
+    });
+  }
+
+  void _openCategory(int categoryId) {
+    setState(() {
+      _widgetList[0] = Home(
+        key: ValueKey('home-category-$categoryId'),
+        initialCategoryId: categoryId,
+      );
+      _currentIndex = 0;
     });
   }
 

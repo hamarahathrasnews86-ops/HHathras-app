@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "296406248198",
+    "project_id": "hamarahathras-f63b0",
+    "storage_bucket": "hamarahathras-f63b0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:296406248198:android:a70347eaf39cb143b78c87",
+        "android_client_info": {
+          "package_name": "hamarahathras.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJDcSkkYwl2l7wXdr1gZR6iHBoxbQSt6k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      },
+      "admob_app_id": "ca-app-pub-5043520248033620~8896755346"
+    }
+  ],
+  "configuration_version": "1"
+}

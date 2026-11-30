@@ -10,12 +10,14 @@ class WordPressCategory {
     required this.name,
     required this.slug,
     required this.link,
+    required this.imageUrl,
   });
 
   final int id;
   final String name;
   final String slug;
   final String link;
+  final String imageUrl;
 
   factory WordPressCategory.fromJson(Map<String, dynamic> json) {
     return WordPressCategory(
@@ -23,6 +25,7 @@ class WordPressCategory {
       name: (json['name'] ?? '').toString(),
       slug: (json['slug'] ?? '').toString(),
       link: (json['link'] ?? '').toString(),
+      imageUrl: (json['z_taxonomy_image_url'] ?? '').toString(),
     );
   }
 }

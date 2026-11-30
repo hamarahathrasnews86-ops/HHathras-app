@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:hathras/Common/wordpress_categories.dart';
+import 'package:hathras/Common/wordpress_url.dart';
 import 'package:hathras/UI/Home.dart';
 import 'package:hathras/UI/Main.dart';
 
 class MyCat extends StatefulWidget {
-  const MyCat({super.key});
+  const MyCat({super.key, this.onCategorySelected});
+
+  final ValueChanged<int>? onCategorySelected;
 
   @override
   State<MyCat> createState() => _MyCatState();
@@ -13,18 +15,6 @@ class MyCat extends StatefulWidget {
 
 class _MyCatState extends State<MyCat> {
   late Future<List<WordPressCategory>> _categoriesFuture;
-
-  static const _categoryImages = <int, String>{
-    46: 'Assets/Images/hathrasimg.jpg',
-    47: 'Assets/Images/sadhabadimg.jpg',
-    49: 'Assets/Images/deshvideshimg.jpg',
-    50: 'Assets/Images/nearmeimg.jpg',
-    51: 'Assets/Images/sikhimg.jpg',
-    53: 'Assets/Images/sashni.jpg',
-    58: 'Assets/Images/yeloimg.jpg',
-    65: 'Assets/Images/blooddonorimg.jpg',
-    133: 'Assets/Images/blooddonorimg.jpg',
-  };
 
   @override
   void initState() {
@@ -86,48 +76,72 @@ class _MyCatState extends State<MyCat> {
               ),
               itemBuilder: (context, index) {
                 final category = categories[index];
-                final image = _categoryImages[category.id] ??
-                    'Assets/Images/homeneimg.jpg';
-                return InkWell(
+                final rawImageUrl = category.imageUrl.trim();
+                final normalizedImageUrl = rawImageUrl.startsWith('//')
+                    ? 'https:$rawImageUrl'
+                    : rawImageUrl.startsWith('/')
+                        ? 'https://hamarahathras.com$rawImageUrl'
+                        : rawImageUrl;
+                final imageUrl = secureWordPressImageUrl(normalizedImageUrl);
+                final parsedImageUrl = Uri.tryParse(imageUrl);
+                final hasWordPressImage = parsedImageUrl != null &&
+                    (parsedImageUrl.scheme == 'https' ||
+                        parsedImageUrl.scheme == 'http') &&
+                    parsedImageUrl.host.isNotEmpty &&
+                    !imageUrl.toLowerCase().contains('placeholder');
+                return Material(
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => Get.to(
-                    () => Main(initialCategoryId: category.id),
-                  ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          image,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              const ColoredBox(color: Colors.red),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      final onCategorySelected = widget.onCategorySelected;
+                      if (onCategorySelected != null) {
+                        onCategorySelected(category.id);
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                Main(initialCategoryId: category.id),
+                          ),
+                        );
+                      }
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        hasWordPressImage
+                            ? Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const _CategoryImageFallback(),
+                              )
+                            : const _CategoryImageFallback(),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: Colors.black.withOpacity(0.52),
+                          ),
                         ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: Colors.black.withOpacity(0.52),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Center(
-                          child: Text(
-                            category.name,
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Center(
+                            child: Text(
+                              category.name,
+                              textAlign: TextAlign.center,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -137,4 +151,19 @@ class _MyCatState extends State<MyCat> {
       ),
     );
   }
+}
+
+class _CategoryImageFallback extends StatelessWidget {
+  const _CategoryImageFallback();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFB71C1C), Color(0xFFEF5350)],
+            begin: Alignment.bottomLeft,
+            end: Alignment.topRight,
+          ),
+        ),
+      );
 }

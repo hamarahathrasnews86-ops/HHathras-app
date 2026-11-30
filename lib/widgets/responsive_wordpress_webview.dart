@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'wordpress_web_frame_stub.dart'
+    if (dart.library.html) 'wordpress_web_frame_web.dart';
 
 /// Shows a WordPress page in the app and makes embedded tables usable on phones.
 class ResponsiveWordPressWebView extends StatefulWidget {
@@ -19,18 +23,20 @@ class ResponsiveWordPressWebView extends StatefulWidget {
 
 class _ResponsiveWordPressWebViewState
     extends State<ResponsiveWordPressWebView> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..enableZoom(true)
-      ..setNavigationDelegate(
-        NavigationDelegate(onPageFinished: (_) => _applyMobileTableStyles()),
-      )
-      ..loadRequest(Uri.parse(widget.url));
+    if (!kIsWeb) {
+      _controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..enableZoom(true)
+        ..setNavigationDelegate(
+          NavigationDelegate(onPageFinished: (_) => _applyMobileTableStyles()),
+        )
+        ..loadRequest(Uri.parse(widget.url));
+    }
   }
 
   Future<void> _applyMobileTableStyles() async {
@@ -38,7 +44,7 @@ class _ResponsiveWordPressWebViewState
       final backgroundCss = widget.backgroundColor == null
           ? ''
           : '#${widget.backgroundColor!.toARGB32().toRadixString(16).substring(2)}';
-      await _controller.runJavaScript('''
+      await _controller?.runJavaScript('''
         (() => {
           let viewport = document.querySelector('meta[name="viewport"]');
           if (!viewport) {
@@ -55,7 +61,18 @@ class _ResponsiveWordPressWebViewState
             document.head.appendChild(style);
           }
           style.textContent = `
-            html, body { max-width: 100% !important; overflow-x: hidden !important; ${backgroundCss.isEmpty ? '' : 'background-color: $backgroundCss !important;'} }
+            html, body {
+              width: 100% !important;
+              min-height: 100% !important;
+              height: auto !important;
+              max-width: 100% !important;
+              overflow-x: hidden !important;
+              overflow-y: auto !important;
+              -webkit-overflow-scrolling: touch !important;
+              touch-action: pan-y !important;
+              ${backgroundCss.isEmpty ? '' : 'background-color: $backgroundCss !important;'}
+            }
+            ${backgroundCss.isEmpty ? '' : 'body, #page, .site, #content, .site-content, .content-area, .site-main, article, .post { background-color: $backgroundCss !important; }'}
             *, *::before, *::after { box-sizing: border-box; }
             img, iframe, video { max-width: 100% !important; }
             .hh-table-scroll {
@@ -97,5 +114,15 @@ class _ResponsiveWordPressWebViewState
   }
 
   @override
-  Widget build(BuildContext context) => WebViewWidget(controller: _controller);
+  Widget build(BuildContext context) {
+    if (kIsWeb) return WordPressWebFrame(url: widget.url);
+    return WebViewWidget(
+      controller: _controller!,
+      gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+        Factory<VerticalDragGestureRecognizer>(
+          () => VerticalDragGestureRecognizer(),
+        ),
+      },
+    );
+  }
 }
